@@ -18,7 +18,7 @@
 
 ### 方法一：Google Colab（推薦，免安裝）
 
-1. 在 Google Colab 開啟 `ytv2t_local.ipynb`
+1. 在 Google Colab 開啟 `ytv2t_colab.ipynb`
 2. 切換 GPU Runtime：執行階段 → 變更執行階段類型 → T4 GPU
 3. 編輯第一個 Cell，填入 YouTube 網址與設定
 4. 依序執行所有 Cell
