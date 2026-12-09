@@ -1,89 +1,103 @@
-# 🎬 YoutubeVideo2Text 影片批次轉文字
+# YoutubeVideo2Text
 
-將 YouTube 影片下載為 mp4 (保留在本機), 再用 Whisper 轉成 **Markdown 逐字稿**。支援 Windows 本機 (圖形介面) 與 Google Colab。
+把 YouTube 影片下載成 mp4, 再用 Whisper 轉成 Markdown 逐字稿 (中文自動轉繁體)。
+可以在 Windows 本機用圖形介面操作, 也可以在 Google Colab 執行。
 
-## 功能
+![圖形介面](docs/images/gui_light.png)
 
-- 批次處理多個 YouTube 網址, 單一影片失敗不影響其他影片
-- 影片保存為 **mp4** (不會刪除), 已下載過的影片直接重用, 不再連 YouTube
-- 輸出 **Markdown**: 影片資訊表格, 分段逐字稿, 可點擊跳轉的時間軸; 可選擇另存 SRT / VTT 字幕
-- 中文自動轉為**繁體中文 (台灣)** (Whisper 提示詞 + zhconv)
-- 本機版有圖形介面 (Windows 11 風格, 淺色 / 深色主題), 雙擊捷徑即可使用; 環境由 [uv](https://docs.astral.sh/uv/) 管理
-- 自動偵測 NVIDIA GPU: 有就用 GPU (CUDA 12.8), 沒有就用 CPU
-
-## 專案結構
-
-| 檔案 | 說明 |
-| --- | --- |
-| `YTV2T.bat` | **雙擊開啟圖形介面** (第一次會自動安裝環境) |
-| `create_shortcut.ps1` | 在桌面建立 YTV2T 捷徑 |
-| `update_ytdlp.bat` | 更新 yt-dlp (YouTube 改版, 下載失敗時執行) |
-| `ytv2t_gui.py` | 本機版圖形介面 |
-| `ytv2t_local.py` | 本機版命令列主程式 |
-| `download_local.py` | 本機版下載函式 (FFmpeg / deno / cookies) |
-| `ytv2t_colab.ipynb` | Colab 版主程式 |
-| `download_colab.ipynb` | Colab 版下載函式 (Google Drive / 上傳 cookies) |
-| `ytv2t/` | 共用核心: 轉錄, Markdown 輸出, 批次流程, yt-dlp 參數 |
+---
 
 ## 本機使用 (Windows)
 
-**需求**: [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`) 與 FFmpeg (`winget install Gyan.FFmpeg`, 或把 `ffmpeg.exe` 放到專案的 `bin/`)。Python, PyTorch (CUDA 12.8 版), deno 都由 uv 自動安裝。有 NVIDIA 顯卡 (需支援 CUDA 12.8 的較新驅動) 會自動使用 GPU, 沒有則自動改用 CPU, 介面右上角會顯示目前的運算裝置。
+### 1. 安裝
 
-1. 雙擊 `YTV2T.bat` (想要桌面捷徑: 對 `create_shortcut.ps1` 按右鍵 → 用 PowerShell 執行)
-2. 貼上網址 (一行一個), 選擇模型, 語言等設定, 按「開始」
-3. Markdown 輸出到 `transcripts/`, 影片保存在 `videos/` (介面上可改資料夾); 設定與主題會自動記住
-4. 右上角開關可切換深色模式
-
-命令列 (適合批次 / 自動化):
+需要先安裝 [uv](https://docs.astral.sh/uv/) 與 [FFmpeg](https://ffmpeg.org/), 在 PowerShell 執行:
 
 ```powershell
-uv run ytv2t_local.py https://www.youtube.com/watch?v=XXXX --model medium --language zh
-uv run ytv2t_local.py --urls-file urls.txt --model turbo --subtitles
+winget install astral-sh.uv
+winget install Gyan.FFmpeg
+```
+
+下載專案並建立環境 (Python, PyTorch, Whisper 等都會自動安裝, 第一次約需數分鐘):
+
+```powershell
+git clone https://github.com/YiLongSun/YoutubeVideo2Text.git
+cd YoutubeVideo2Text
+uv sync
+```
+
+> 有 NVIDIA 顯卡會自動用 GPU 加速, 沒有則自動改用 CPU。
+
+### 2. 開啟圖形介面
+
+- **雙擊** 專案資料夾裡的 `YTV2T.bat`
+- 想要桌面捷徑: 對 `create_shortcut.ps1` 按右鍵 → **用 PowerShell 執行**, 之後雙擊桌面的「YTV2T」即可
+
+### 3. 操作步驟
+
+1. **① 下載影片**: 貼上 YouTube 網址 (一行一個), 按「下載影片」
+2. **② 轉錄**: 在右邊清單選取影片 (可按 Ctrl 多選), 選擇模型與語言, 按「轉錄選取的影片」
+3. 完成後會自動開啟輸出資料夾
+
+| 資料夾 | 內容 |
+| --- | --- |
+| `videos/` | 下載的 mp4 影片 (會保留, 下次不用重新下載) |
+| `transcripts/` | Markdown 逐字稿 |
+
+右上角可以切換深色模式:
+
+![深色模式](docs/images/gui_dark.png)
+
+### 命令列 (選用)
+
+```powershell
+# 下載並轉錄
+uv run ytv2t_local.py https://www.youtube.com/watch?v=XXXX
+
+# 指定模型與語言
+uv run ytv2t_local.py https://www.youtube.com/watch?v=XXXX --model turbo --language auto
+
+# 只下載影片
+uv run ytv2t_local.py --download-only https://www.youtube.com/watch?v=XXXX
+
+# 查看所有參數
 uv run ytv2t_local.py --help
 ```
 
+---
+
 ## Colab 使用
 
-1. 在 Colab 開啟 `ytv2t_colab.ipynb` (檔案 → 開啟筆記本 → GitHub)
-2. 切換 GPU: 執行階段 → 變更執行階段類型 → T4 GPU
-3. 編輯第一個 Cell 的網址與設定, 依序執行所有 Cell
-4. `SAVE_TO_DRIVE = True` 時, 影片與 Markdown 會存在 Google Drive 的 `MyDrive/ytv2t/`
+1. 開啟 [Google Colab](https://colab.research.google.com/) → 檔案 → 開啟筆記本 → GitHub, 輸入本專案網址, 選擇 `ytv2t_colab.ipynb`
+2. 執行階段 → 變更執行階段類型 → 選 **T4 GPU**
+3. 在第一個 Cell 填入網址與設定
+4. 從上到下依序執行每個 Cell (Shift + Enter)
 
-## 設定說明
+影片與 Markdown 預設存在 Google Drive 的 `MyDrive/ytv2t/`, 最後一個 Cell 會把 Markdown 下載到電腦。
 
-| 參數 | 可選值 | 說明 |
-| --- | --- | --- |
-| 模型 | `tiny` / `base` / `small` / `medium` / `large` / `turbo` | 越大越準越慢; 中文建議 `medium`, `turbo` 準度接近 `large` 但快很多 |
-| 語言 | `zh` / `en` / `ja` / `ko` / `auto` | `auto` 交給 Whisper 自動偵測 |
-| 影片解析度上限 | 360p ~ 2160p | 只影響 mp4 檔案大小, 不影響轉錄品質 |
-| 每部影片間隔 | 秒數範圍 | 下載前隨機等待, 降低被 YouTube 擋的機率 |
-| Cookies 來源 | 不使用 / 瀏覽器 / cookies.txt | 被擋或年齡限制影片才需要 |
+---
 
-## 被 YouTube 擋住怎麼辦
+## 模型怎麼選
 
-YouTube 會依 IP 與帳號限制請求次數 (yt-dlp 官方說明: 未登入約每小時 300 部, 登入帳號約 2000 部), 超過或行為像機器人時會出現 `Sign in to confirm you're not a bot` 或 `This content isn't available, try again later`。**這無法百分之百解決**, 但本專案已做了下列處理:
+| 模型 | 說明 |
+| --- | --- |
+| `tiny` / `base` | 最快, 適合試跑 |
+| `small` | 速度與準度平衡 |
+| `medium` | 中文推薦 |
+| `large` / `turbo` | 最準; `turbo` 比 `large` 快很多 |
 
-1. **已下載的影片直接重用**: 用影片 ID 比對 `videos/` 資料夾, 重新轉錄 (例如換模型) 完全不會連 YouTube
-2. **放慢速度**: 每個請求間隔 1 秒, 每部影片下載前隨機等待 5~10 秒 (官方建議值), 失敗時指數退避重試
-3. **JavaScript 挑戰**: 安裝 `yt-dlp[default]` (含 yt-dlp-ejs) 與 deno, 讓 yt-dlp 能通過 YouTube 的 JS 驗證
-4. **保持 yt-dlp 最新**: YouTube 常改版, 下載失敗時先執行 `update_ytdlp.bat`
-5. **錯誤提示**: 失敗時會顯示中文的原因與建議
+---
 
-如果還是被擋:
+## 常見問題
 
-- **先等待**: 限流通常數十分鐘到數小時後解除
-- **使用 cookies**: 但 yt-dlp 官方警告, 用帳號下載可能讓**該帳號被暫時或永久停權**, 請用小帳號, 不要用主帳號
-  - Firefox 最穩定; Chrome / Edge 新版會加密 cookies, 直接讀取常失敗
-  - 或匯出 cookies.txt: 開無痕視窗登入 YouTube → 在同一分頁打開 `https://www.youtube.com/robots.txt` → 用瀏覽器擴充功能匯出 youtube.com cookies → 關閉無痕視窗 (避免 cookies 被輪替失效)
-- **換網路**: 手機熱點或不同的 IP; Colab 使用機房 IP, 比家用網路更容易被擋
-- **進階**: PO Token Provider 外掛 (例如 `bgutil-ytdlp-pot-provider`), 需另外架設服務, 本專案未內建
+**下載失敗, 出現 `Sign in to confirm you're not a bot`?**
 
-參考: [yt-dlp Extractors wiki (YouTube)](https://github.com/yt-dlp/yt-dlp/wiki/Extractors), [EJS](https://github.com/yt-dlp/yt-dlp/wiki/EJS), [PO Token Guide](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide)
+短時間下載太多部會被 YouTube 暫時限制, 這無法完全避免。可以:
 
-## 開發
+1. 等一段時間 (數十分鐘到數小時) 再試, 或把「影片間隔」調大
+2. 雙擊 `update_ytdlp.bat` 更新下載元件
+3. 在「Cookies」選 Firefox 或 cookies.txt。注意: 用帳號下載有被 YouTube 停權的風險, 請用小帳號
 
-```powershell
-uv sync                 # 安裝環境
-uv run ruff check .     # 程式碼檢查
-uv run ruff format .    # 格式化
-```
+**為什麼第一次轉錄比較慢?**
+
+第一次使用某個模型時要先下載模型檔, 之後就不用了。

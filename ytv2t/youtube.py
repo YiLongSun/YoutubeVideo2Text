@@ -26,6 +26,9 @@ _VIDEO_ID_PATTERN = re.compile(
     r"(?:v=|youtu\.be/|/shorts/|/live/|/embed/)(?P<id>[0-9A-Za-z_-]{11})(?![0-9A-Za-z_-])"
 )
 _INFO_SUFFIX = ".info.json"
+# 本機檔名結尾的 [影片ID], 以及 yt-dlp 合併前的暫存分軌 (例如 .f137)
+_LOCAL_ID_PATTERN = re.compile(r"\[(?P<id>[0-9A-Za-z_-]{11})\]$")
+_PARTIAL_PATTERN = re.compile(r"\.f\d+$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +153,27 @@ def download_video(url: str, options: DownloadOptions) -> VideoInfo:
 
     _remove_partial_files(options.video_dir, info["id"])
     return _video_info_from_dict(info, path, url)
+
+
+def list_local_videos(video_dir: Path) -> list[VideoInfo]:
+    """列出資料夾內所有 mp4 (新到舊), 給 GUI 選擇要轉錄的影片。
+
+    檔名含 [影片ID] 的會讀回 info.json (標題, 頻道…); 其他 mp4 也能轉錄, 只是沒有 YouTube 資訊。
+    """
+    if not video_dir.is_dir():
+        return []
+    paths = sorted(video_dir.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
+    videos = []
+    for path in paths:
+        if _PARTIAL_PATTERN.search(path.stem):
+            continue
+        if match := _LOCAL_ID_PATTERN.search(path.stem):
+            video_id = match.group("id")
+            url = f"https://www.youtube.com/watch?v={video_id}"
+            videos.append(_video_info_from_local(path, video_id, url))
+        else:
+            videos.append(VideoInfo(video_id="", title=path.stem, url="", path=path, reused=True))
+    return videos
 
 
 def explain_download_error(message: str) -> str:

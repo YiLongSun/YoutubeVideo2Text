@@ -4,6 +4,7 @@
 
     uv run ytv2t_local.py https://www.youtube.com/watch?v=XXXX https://youtu.be/YYYY
     uv run ytv2t_local.py --urls-file urls.txt --model turbo --language auto
+    uv run ytv2t_local.py --download-only https://youtu.be/YYYY   # 只下載 mp4
 """
 
 from __future__ import annotations
@@ -26,7 +27,13 @@ from ytv2t.config import (
     TranscribeSettings,
     normalize_language,
 )
-from ytv2t.pipeline import BatchReport, parse_urls, run_batch
+from ytv2t.pipeline import (
+    DownloadReport,
+    TranscribeReport,
+    download_batch,
+    parse_urls,
+    run_batch,
+)
 
 log = logging.getLogger("ytv2t")
 
@@ -37,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--urls-file", type=Path, help="網址清單檔, 一行一個, # 開頭為註解")
     parser.add_argument("--model", default=DEFAULT_MODEL, choices=WHISPER_MODELS)
     parser.add_argument("--language", default=DEFAULT_LANGUAGE, choices=list(LANGUAGES))
+    parser.add_argument("--download-only", action="store_true", help="只下載 mp4, 不轉錄")
     parser.add_argument("--translate", action="store_true", help="翻譯成英文")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--video-dir", type=Path, default=DEFAULT_VIDEO_DIR)
@@ -58,7 +66,7 @@ def collect_urls(args: argparse.Namespace) -> list[str]:
     return parse_urls(raw)
 
 
-def main(argv: list[str] | None = None) -> BatchReport | None:
+def main(argv: list[str] | None = None) -> DownloadReport | TranscribeReport | None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     os.chdir(download_local.PROJECT_ROOT)  # 相對路徑一律以專案資料夾為準
 
@@ -86,8 +94,13 @@ def main(argv: list[str] | None = None) -> BatchReport | None:
         cookie_file=args.cookie_file,
     )
 
+    downloader = download_local.make_downloader(options)
+    if args.download_only:
+        log.info("📥 ytv2t | 只下載 | 共 %d 個網址", len(urls))
+        return download_batch(urls, downloader)
+
     log.info("🎬 ytv2t | model=%s language=%s | 共 %d 個網址", args.model, args.language, len(urls))
-    return run_batch(urls, download_local.make_downloader(options), settings)
+    return run_batch(urls, downloader, settings)
 
 
 if __name__ == "__main__":

@@ -103,7 +103,8 @@ def _join_sentence(current: str, text: str, is_cjk: bool) -> str:
 def _metadata_rows(
     video: VideoInfo, transcript: Transcript, output_dir: Path
 ) -> list[tuple[str, str]]:
-    rows = [("影片", f"[{_escape_table(video.url)}]({video.url})")]
+    source = f"[{_escape_table(video.url)}]({video.url})" if video.url else "本機檔案"
+    rows = [("影片", source)]
     if video.channel:
         rows.append(("頻道", _escape_table(video.channel)))
     if len(video.upload_date) == 8:
@@ -160,6 +161,14 @@ def render_vtt(segments: Iterable[Segment]) -> str:
 
 
 # ── 寫檔 ────────────────────────────────────────────────────
+
+
+def find_transcripts(video: VideoInfo, output_dir: Path) -> list[Path]:
+    """找出這部影片已經產生過的 Markdown (檔名為「標題_時間.md」)。"""
+    if not output_dir.is_dir():
+        return []
+    prefix = f"{safe_filename(video.title)}_"
+    return sorted(p for p in output_dir.glob("*.md") if p.name.startswith(prefix))
 
 
 def write_outputs(
