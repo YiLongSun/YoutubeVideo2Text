@@ -20,6 +20,8 @@ from ytv2t.youtube import DownloadError, VideoInfo
 log = logging.getLogger(__name__)
 
 Downloader = Callable[[str], VideoInfo]
+# 進度回呼: (目前第幾部, 總數, 網址); 給 GUI 更新進度條用
+ProgressCallback = Callable[[int, int, str], None]
 
 
 @dataclass(slots=True)
@@ -43,6 +45,7 @@ def run_batch(
     settings: TranscribeSettings,
     transcriber: WhisperTranscriber | None = None,
     cancel_event: threading.Event | None = None,
+    on_progress: ProgressCallback | None = None,
 ) -> BatchReport:
     """依序處理每個網址; 單一影片失敗不會中斷整批。"""
     report = BatchReport(total=len(urls))
@@ -55,6 +58,8 @@ def run_batch(
             break
 
         log.info("\n%s\n[%d/%d] %s", "=" * 60, index, report.total, url)
+        if on_progress:
+            on_progress(index, report.total, url)
         try:
             markdown = _process_one(url, download, transcriber, settings)
         except DownloadError as exc:

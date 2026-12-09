@@ -13,6 +13,8 @@ dependencies = [
     # yt-dlp 解 YouTube 挑戰需要 JS runtime, 用官方 PyPI 套件免手動安裝
     "deno>=2.3",
     "zhconv>=1.4.3",
+    # GUI 主題 (Windows 11 風格, 支援深色 / 淺色)
+    "sv-ttk>=2.6",
 ]
 
 [dependency-groups]
@@ -22,13 +24,14 @@ dev = ["ruff>=0.8"]
 # 這是應用程式, 不打包成套件; 從專案根目錄執行即可 import ytv2t
 package = false
 
-# 本機版預設使用 CPU 版 PyTorch (體積小, 不需 CUDA 環境)
+# 使用 CUDA 12.8 版 PyTorch (RTX 30/40/50 系列皆可)。
+# 沒有 NVIDIA 顯卡的電腦也能裝, 程式執行時會自動退回 CPU。
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = { index = "pytorch-cu128" }
 
 [[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
 explicit = true
 
 [tool.ruff]

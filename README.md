@@ -8,7 +8,8 @@
 - 影片保存為 **mp4** (不會刪除), 已下載過的影片直接重用, 不再連 YouTube
 - 輸出 **Markdown**: 影片資訊表格, 分段逐字稿, 可點擊跳轉的時間軸; 可選擇另存 SRT / VTT 字幕
 - 中文自動轉為**繁體中文 (台灣)** (Whisper 提示詞 + zhconv)
-- 本機版有圖形介面, 雙擊捷徑即可使用; 環境由 [uv](https://docs.astral.sh/uv/) 管理
+- 本機版有圖形介面 (Windows 11 風格, 淺色 / 深色主題), 雙擊捷徑即可使用; 環境由 [uv](https://docs.astral.sh/uv/) 管理
+- 自動偵測 NVIDIA GPU: 有就用 GPU (CUDA 12.8), 沒有就用 CPU
 
 ## 專案結構
 
@@ -26,11 +27,12 @@
 
 ## 本機使用 (Windows)
 
-**需求**: [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`) 與 FFmpeg (`winget install Gyan.FFmpeg`, 或把 `ffmpeg.exe` 放到專案的 `bin/`)。Python, PyTorch (CPU 版), deno 都由 uv 自動安裝。
+**需求**: [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`) 與 FFmpeg (`winget install Gyan.FFmpeg`, 或把 `ffmpeg.exe` 放到專案的 `bin/`)。Python, PyTorch (CUDA 12.8 版), deno 都由 uv 自動安裝。有 NVIDIA 顯卡 (需支援 CUDA 12.8 的較新驅動) 會自動使用 GPU, 沒有則自動改用 CPU, 介面右上角會顯示目前的運算裝置。
 
 1. 雙擊 `YTV2T.bat` (想要桌面捷徑: 對 `create_shortcut.ps1` 按右鍵 → 用 PowerShell 執行)
 2. 貼上網址 (一行一個), 選擇模型, 語言等設定, 按「開始」
-3. Markdown 輸出到 `transcripts/`, 影片保存在 `videos/` (介面上可改資料夾); 設定會自動記住
+3. Markdown 輸出到 `transcripts/`, 影片保存在 `videos/` (介面上可改資料夾); 設定與主題會自動記住
+4. 右上角開關可切換深色模式
 
 命令列 (適合批次 / 自動化):
 

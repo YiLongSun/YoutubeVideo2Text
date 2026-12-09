@@ -39,8 +39,17 @@ class Transcript:
 
 
 def pick_device() -> str:
-    """有 CUDA 就用 GPU, 否則用 CPU (本機預設安裝 CPU 版 PyTorch)。"""
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    """自動偵測: 有 NVIDIA GPU (CUDA) 就用 GPU, 否則用 CPU。"""
+    has_gpu = torch.cuda.is_available() and torch.cuda.device_count() > 0
+    return "cuda" if has_gpu else "cpu"
+
+
+def describe_device(device: str | None = None) -> str:
+    """裝置的顯示名稱, 例如 'GPU (NVIDIA GeForce RTX 3090)' 或 'CPU'。"""
+    device = device or pick_device()
+    if device.startswith("cuda"):
+        return f"GPU ({torch.cuda.get_device_name(0)})"
+    return "CPU"
 
 
 class WhisperTranscriber:
@@ -49,7 +58,7 @@ class WhisperTranscriber:
     def __init__(self, model_size: str, device: str | None = None) -> None:
         self.model_size = model_size
         self.device = device or pick_device()
-        log.info("📥 載入 Whisper %s 模型 (%s)…", model_size, self.device)
+        log.info("📥 載入 Whisper %s 模型, 裝置: %s…", model_size, describe_device(self.device))
         self._model = whisper.load_model(model_size, device=self.device)
         log.info("✅ 模型就緒")
 
@@ -70,7 +79,8 @@ class WhisperTranscriber:
             raise FileNotFoundError(f"找不到檔案: {media_path}")
 
         size_mb = media_path.stat().st_size / 1024 / 1024
-        log.info("🎤 轉錄中 (%.1f MB), 長影片在 CPU 上可能要很久…", size_mb)
+        hint = "" if self.device.startswith("cuda") else ", CPU 轉錄長影片會比較久"
+        log.info("🎤 轉錄中 (%.1f MB)%s…", size_mb, hint)
 
         options: dict[str, Any] = {
             "fp16": self.device == "cuda",  # CPU 不支援 fp16
