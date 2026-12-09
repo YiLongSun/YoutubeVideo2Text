@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ── ytv2t ──
+videos/
+gui_settings.json
+cookies*.txt
+.venv/
+bin/

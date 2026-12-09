@@ -1,76 +1,103 @@
-# 🎬 YoutubeVideo2Text 影片批次轉文字
+# YoutubeVideo2Text
 
-將 YouTube 影片轉為文字檔，支援 Windows 本機執行與 Google Colab。
+把 YouTube 影片下載成 mp4, 再用 Whisper 轉成 Markdown 逐字稿 (中文自動轉繁體)。
+可以在 Windows 本機用圖形介面操作, 也可以在 Google Colab 執行。
 
----
-
-## 功能
-
-- 批次處理多個 YouTube 網址
-- 自動輸出**繁體中文**（Whisper `zh` + zhconv 轉換）
-- 輸出格式：純文字（`.txt`）、SRT 字幕、VTT 字幕
-- 本機版強制 CPU，無需 CUDA 環境
-- Colab 版自動偵測 GPU，速度更快
+![圖形介面](docs/images/gui_light.png)
 
 ---
 
-## 快速開始
+## 本機使用 (Windows)
 
-### 方法一：Google Colab（推薦，免安裝）
+### 1. 安裝
 
-1. 在 Google Colab 開啟 `ytv2t_colab.ipynb`
-2. 切換 GPU Runtime：執行階段 → 變更執行階段類型 → T4 GPU
-3. 編輯第一個 Cell，填入 YouTube 網址與設定
-4. 依序執行所有 Cell
+需要先安裝 [uv](https://docs.astral.sh/uv/) 與 [FFmpeg](https://ffmpeg.org/), 在 PowerShell 執行:
 
-### 方法二：本機執行
-
-**系統需求**
-- Python 3.10
-- FFmpeg
-
-**安裝**
-
-```bash
-# 建立虛擬環境
-python -m venv ytv2t
-ytv2t\Scripts\activate      # Windows
-
-# 安裝套件
-pip install -r requirements.txt
+```powershell
+winget install astral-sh.uv
+winget install Gyan.FFmpeg
 ```
 
-**使用**
+下載專案並建立環境 (Python, PyTorch, Whisper 等都會自動安裝, 第一次約需數分鐘):
 
-1. 開啟 `ytv2t_local.py`，在頂部「使用者設定」區塊填入網址與參數：
-
-```python
-URLS = """
-https://www.youtube.com/watch?v=XXXXXXXX
-
-https://www.youtube.com/watch?v=YYYYYYYY
-"""
-
-MODEL_SIZE = "medium"   # 模型大小
-LANGUAGE   = "zh"       # 語言
-OUTPUT_FMT = "txt"      # 輸出格式
+```powershell
+git clone https://github.com/YiLongSun/YoutubeVideo2Text.git
+cd YoutubeVideo2Text
+uv sync
 ```
 
-2. 執行：
+> 有 NVIDIA 顯卡會自動用 GPU 加速, 沒有則自動改用 CPU。
 
-```bash
-python ytv2t_local.py
+### 2. 開啟圖形介面
+
+- **雙擊** 專案資料夾裡的 `YTV2T.bat`
+- 想要桌面捷徑: 對 `create_shortcut.ps1` 按右鍵 → **用 PowerShell 執行**, 之後雙擊桌面的「YTV2T」即可
+
+### 3. 操作步驟
+
+1. **① 下載影片**: 貼上 YouTube 網址 (一行一個), 按「下載影片」
+2. **② 轉錄**: 在右邊清單選取影片 (可按 Ctrl 多選), 選擇模型與語言, 按「轉錄選取的影片」
+3. 完成後會自動開啟輸出資料夾
+
+| 資料夾 | 內容 |
+| --- | --- |
+| `videos/` | 下載的 mp4 影片 (會保留, 下次不用重新下載) |
+| `transcripts/` | Markdown 逐字稿 |
+
+右上角可以切換深色模式:
+
+![深色模式](docs/images/gui_dark.png)
+
+### 命令列 (選用)
+
+```powershell
+# 下載並轉錄
+uv run ytv2t_local.py https://www.youtube.com/watch?v=XXXX
+
+# 指定模型與語言
+uv run ytv2t_local.py https://www.youtube.com/watch?v=XXXX --model turbo --language auto
+
+# 只下載影片
+uv run ytv2t_local.py --download-only https://www.youtube.com/watch?v=XXXX
+
+# 查看所有參數
+uv run ytv2t_local.py --help
 ```
-
-3. 轉錄結果儲存於 `transcripts/` 目錄。
 
 ---
 
-## 設定說明
+## Colab 使用
 
-| 參數 | 可選值 | 說明 |
-|---|---|---|
-| `MODEL_SIZE` | `tiny` / `base` / `small` / `medium` / `large` | 模型越大越準確，但速度越慢 |
-| `LANGUAGE` | `zh` / `en` / `ja` / ... | 語言代碼，留空自動偵測 |
-| `OUTPUT_FMT` | `txt` / `srt` / `vtt` / `all` | 輸出格式 |
-| `OUTPUT_DIR` | 任意路徑 | 輸出目錄，預設 `transcripts` |
+1. 開啟 [Google Colab](https://colab.research.google.com/) → 檔案 → 開啟筆記本 → GitHub, 輸入本專案網址, 選擇 `ytv2t_colab.ipynb`
+2. 執行階段 → 變更執行階段類型 → 選 **T4 GPU**
+3. 在第一個 Cell 填入網址與設定
+4. 從上到下依序執行每個 Cell (Shift + Enter)
+
+影片與 Markdown 預設存在 Google Drive 的 `MyDrive/ytv2t/`, 最後一個 Cell 會把 Markdown 下載到電腦。
+
+---
+
+## 模型怎麼選
+
+| 模型 | 說明 |
+| --- | --- |
+| `tiny` / `base` | 最快, 適合試跑 |
+| `small` | 速度與準度平衡 |
+| `medium` | 中文推薦 |
+| `large` / `turbo` | 最準; `turbo` 比 `large` 快很多 |
+
+---
+
+## 常見問題
+
+**下載失敗, 出現 `Sign in to confirm you're not a bot`?**
+
+短時間下載太多部會被 YouTube 暫時限制, 這無法完全避免。可以:
+
+1. 等一段時間 (數十分鐘到數小時) 再試, 或把「影片間隔」調大
+2. 雙擊 `update_ytdlp.bat` 更新下載元件
+3. 在「Cookies」選 Firefox 或 cookies.txt。注意: 用帳號下載有被 YouTube 停權的風險, 請用小帳號
+
+**為什麼第一次轉錄比較慢?**
+
+第一次使用某個模型時要先下載模型檔, 之後就不用了。
